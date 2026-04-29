@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Parking AI</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background-color: #1a1a00;
+  background-image: radial-gradient(#2a2a00 1px, transparent 1px);
+  background-size: 4px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  font-family: 'VT323', monospace;
+  overflow: hidden;
+}
+body::before {
+  content: "";
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(0,0,0,0.08) 0px,
+    rgba(0,0,0,0.08) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+  pointer-events: none;
+  z-index: 10;
+}
+.label {
+  font-size: 22px;
+  letter-spacing: 0.4em;
+  color: #aaaa00;
+  margin-bottom: 16px;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.main {
+  font-size: 380px;
+  line-height: 1;
+  text-align: center;
+  transition: all 0.3s;
+  text-shadow: 0 0 8px currentColor;
+}
+.main.go   { color: #00ff44; }
+.main.warn { color: #ffaa00; }
+.main.full { color: #ff2200; }
+.arrow {
+  font-size: 160px;
+  margin-top: -20px;
+  text-align: center;
+  transition: all 0.3s;
+}
+.arrow.go   { color: #00ff44; text-shadow: none; }
+.arrow.warn { color: #ffaa00; text-shadow: none; }
+.arrow.full { color: #ff2200; text-shadow: none; }
+.sub {
+  font-size: 32px;
+  color: #aaaa00;
+  letter-spacing: 0.3em;
+  margin-top: 10px;
+  opacity: 0.7;
+  text-align: center;
+}
+.spots {
+  margin-top: 40px;
+  display: flex;
+  gap: 24px;
+}
+.spot {
+  font-size: 26px;
+  padding: 6px 20px;
+  border: 1px solid #00ff44;
+  color: #00ff44;
+  letter-spacing: 0.2em;
+  text-shadow: none;
+}
+</style>
+</head>
+<body>
+<div class="label">// parking guidance system //</div>
+<div class="main go" id="main">--</div>
+<div class="arrow go" id="arrow"></div>
+<div class="sub" id="sub"></div>
+<div class="spots" id="spots"></div>
+<script>
+const spotIds = ["A1", "A2", "A3"]
+const directions = {
+  "A1": "←",
+  "A2": "↑",
+  "A3": "→"
+}
+async function update() {
+  try {
+    const res = await fetch("http://localhost:5000/status")
+    const data = await res.json()
+    const emptySpots = spotIds.filter(id => data[id] === "empty")
+    const main  = document.getElementById("main")
+    const arrow = document.getElementById("arrow")
+    const sub   = document.getElementById("sub")
+    const spots = document.getElementById("spots")
+    if (emptySpots.length === 0) {
+      main.textContent  = "FULL"
+      main.className    = "main full"
+      arrow.textContent = "✖"
+      arrow.className   = "arrow full"
+      sub.textContent   = "NO SPACES AVAILABLE"
+    } else if (emptySpots.length === 1) {
+      main.textContent  = emptySpots[0]
+      main.className    = "main warn"
+      arrow.textContent = directions[emptySpots[0]]
+      arrow.className   = "arrow warn"
+      sub.textContent   = "LAST SPACE — MOVE NOW"
+    } else {
+      main.textContent  = emptySpots[0]
+      main.className    = "main go"
+      arrow.textContent = directions[emptySpots[0]]
+      arrow.className   = "arrow go"
+      sub.textContent   = "NEAREST EMPTY SPACE"
+    }
+    spots.innerHTML = emptySpots
+      .map(id => `<div class="spot">${id} FREE</div>`)
+      .join("")
+  } catch(e) {}
+}
+setInterval(update, 1000)
+update()
+</script>
+</body>
+</html>
